@@ -21,8 +21,16 @@ export class UrlContentFetcher {
 		}
 		const stats = await ensureChromiumExists()
 		// Read browser settings from globalState for custom args only
-		const browserSettings = this.context.globalState.get<BrowserSettings>("browserSettings", DEFAULT_BROWSER_SETTINGS)
-		const customArgsStr = browserSettings.customArgs || ""
+		// Safely handle missing context (e.g., in CLI environments)
+		let browserSettings = DEFAULT_BROWSER_SETTINGS
+		try {
+			if (this.context?.globalState?.get) {
+				browserSettings = this.context.globalState.get<BrowserSettings>("browserSettings", DEFAULT_BROWSER_SETTINGS)
+			}
+		} catch (error) {
+			console.warn("Failed to read browser settings from context, using defaults:", error)
+		}
+		const customArgsStr = browserSettings?.customArgs || ""
 		const customArgs = customArgsStr.trim() ? customArgsStr.split(/\s+/) : []
 		this.browser = await stats.puppeteer.launch({
 			args: [
